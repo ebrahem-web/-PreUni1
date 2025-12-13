@@ -1,0 +1,658 @@
+
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PreUni | دليل الجامعات والمعاهد</title>
+    <!-- تحميل Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- تحميل مكتبة Leaflet للخرائط -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <!-- إعداد الخطوط والألوان في Tailwind -->
+    <script>
+        // Use modern color palette for contemporary feel
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary': '#4F46E5', // Indigo 600 - Deep, professional blue
+                        'secondary': '#10B981', // Emerald 500 - Vibrant green for actions
+                        'background-light': '#F9FAFB', // Very light background for contrast
+                        'accent': '#F59E0B', // Amber 500 - For highlights
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* =========================================== */
+        /* == أكواد CSS المخصصة (Custom CSS) == */
+        /* =========================================== */
+
+        /* Import Inter font for a modern look */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        /* Hide scrollbar but allow scrolling */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* Modern hover effects for cards */
+        .university-card {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s;
+            cursor: pointer;
+            border-left: 5px solid transparent; /* Left border for accent */
+        }
+        .university-card:hover {
+            transform: translateY(-5px); 
+            box-shadow: 0 15px 30px -10px rgba(0, 0, 0, 0.15); 
+            border-left-color: var(--card-accent-color); /* Highlight color on hover */
+        }
+        
+        /* Setting custom property for card accent based on type */
+        .card-type-حكومية { --card-accent-color: #4F46E5; }
+        .card-type-خاصة { --card-accent-color: #F59E0B; }
+        .card-type-أهلية { --card-accent-color: #10B981; }
+
+        /* Modal specific styling for modern transition */
+        .modal-transition-enter {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        .modal-transition-enter-active {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 300ms, transform 300ms;
+        }
+        .modal-transition-leave-active {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 200ms, transform 200ms;
+        }
+
+        /* Leaflet map height */
+        #university-map {
+            height: 300px;
+            width: 100%;
+        }
+
+        /* Styling for filter buttons managed via JS in the previous version,
+           but we ensure the CSS classes are defined here for safety. */
+        .filter-btn {
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #4B5563; 
+            background-color: #F3F4F6;
+            transition: all 0.2s;
+            cursor: pointer;
+            white-space: nowrap; 
+            border: 1px solid transparent;
+        }
+        .filter-btn:hover {
+            background-color: #E5E7EB;
+        }
+        .active-filter {
+            color: white;
+            background-color: #4F46E5;
+            box-shadow: 0 4px 10px -2px rgba(79, 70, 229, 0.4);
+            border-color: #4F46E5;
+        }
+        .active-filter:hover {
+            background-color: #4338CA;
+        }
+    </style>
+</head>
+<body class="bg-background-light min-h-screen font-sans flex flex-col lg:flex-row">
+
+    <!-- شريط جانبي/رأسي ثابت (Sidebar/Header) - تصميم مسطح وعصري -->
+    <aside class="w-full lg:w-64 bg-white shadow-lg lg:min-h-screen p-6 border-b lg:border-l lg:border-b-0 sticky top-0 z-10">
+        <div class="flex items-center justify-between lg:block">
+            <h1 class="text-4xl font-black text-primary">PreUni<span class="text-secondary">.</span></h1>
+            <p class="text-sm text-gray-500 mt-1">دليل الجامعات الموحد</p>
+            <button id="menu-toggle" class="lg:hidden text-gray-600 focus:outline-none">
+                 <!-- Hamburger Icon -->
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+        
+        <nav id="sidebar-nav" class="mt-8 hidden lg:block transition-all duration-300">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">القائمة الرئيسية</h2>
+            <ul class="space-y-2">
+                <li><a href="#" class="flex items-center p-3 text-sm font-semibold text-white bg-primary rounded-xl shadow-lg shadow-primary/30 hover:bg-primary/90 transition">
+                    <svg class="w-5 h-5 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    الجامعات والمعاهد
+                </a></li>
+                <li><a href="#" class="flex items-center p-3 text-sm font-medium text-gray-600 rounded-xl hover:bg-gray-100 transition">
+                    <svg class="w-5 h-5 ml-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5s3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18s-3.332.477-4.5 1.253"></path></svg>
+                    المقارنة
+                </a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- المحتوى الرئيسي (Main Content) -->
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <h2 class="text-4xl font-extrabold text-gray-800 mb-8">دليل الجامعات والمعاهد المصرية</h2>
+
+        <!-- لوحة التحكم والتصفية (Filter/Search Dashboard) - تصميم عصري ومنفصل -->
+        <div class="bg-white p-6 rounded-2xl shadow-2xl mb-8 border border-gray-100">
+            <h3 class="text-xl font-bold text-gray-700 mb-4">مرشحات البحث السريع</h3>
+            
+            <!-- شريط البحث -->
+            <input type="text" id="search-input" placeholder="ابحث باسم الجامعة أو المدينة أو التخصص..."
+                   class="w-full p-4 mb-5 border border-gray-200 bg-gray-50 rounded-xl focus:ring-primary focus:border-primary shadow-inner transition duration-150 text-lg"
+                   onkeyup="filterUniversities()">
+
+            <!-- أزرار التصفية -->
+            <div id="filter-buttons" class="flex flex-wrap gap-3 justify-start mb-4">
+                <button data-type="All" class="filter-btn active-filter">الكل (شامل)</button>
+                <button data-type="حكومية" class="filter-btn">جامعات حكومية</button>
+                <button data-type="خاصة" class="filter-btn">جامعات خاصة/معاهد</button>
+                <button data-type="أهلية" class="filter-btn">جامعات أهلية/دولية</button>
+            </div>
+            
+            <!-- إحصائيات النتائج الفورية -->
+            <div class="mt-4 text-base font-bold text-gray-600 border-t pt-4">
+                تم العثور على <span id="results-count" class="font-extrabold text-secondary text-xl">0</span> نتيجة مطابقة من أصل <span id="total-count" class="text-gray-900">0</span> جامعة.
+            </div>
+        </div>
+
+        <!-- شبكة عرض الجامعات (University Grid) -->
+        <div id="universities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- سيتم إضافة البطاقات هنا بواسطة JavaScript -->
+            <div class="col-span-full text-center p-10 text-gray-500" id="loading-placeholder">جاري تحميل البيانات...</div>
+        </div>
+        
+        <!-- رسالة عدم وجود نتائج -->
+        <div id="no-results" class="hidden col-span-full text-center p-10 bg-red-50 rounded-xl border border-red-200 text-red-700 mt-6">
+            <p class="text-xl font-bold">لا توجد نتائج مطابقة لفلترة البحث الحالية 🧐</p>
+            <p class="text-md mt-2">يرجى تغيير كلمة البحث أو إلغاء تحديد خيارات التصفية.</p>
+        </div>
+
+    </main>
+    
+    <!-- النافذة المنبثقة للتفاصيل (Modal) - بتصميم عصري -->
+    <div id="details-modal" class="fixed inset-0 bg-gray-900 bg-opacity-80 hidden items-center justify-center p-4 z-50 transition-opacity duration-300">
+        <!-- محتوى النافذة المنبثقة -->
+        <div class="bg-white rounded-3xl shadow-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden modal-content-rtl modal-transition-enter" id="modal-content-wrapper">
+            
+            <!-- رأس النافذة المنبثقة وزر الإغلاق -->
+            <div class="flex justify-between items-center p-5 border-b border-gray-100 bg-gray-50/50">
+                <div class="flex-1">
+                    <h3 id="modal-name" class="text-3xl font-extrabold text-gray-900 leading-tight"></h3>
+                    <p id="modal-type" class="text-sm font-medium text-gray-500 mt-1"></p>
+                </div>
+                 <button onclick="closeModal()" class="text-gray-500 hover:text-gray-800 transition p-2 bg-white rounded-full shadow-lg border">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- جسم التفاصيل -->
+            <div class="p-6 overflow-y-auto hide-scrollbar">
+                
+                <!-- جسم التفاصيل المقسم -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-6">
+                    
+                    <!-- العمود 1: المعلومات الأساسية والمقاييس (لوحة معلومات جانبية) -->
+                    <div class="lg:col-span-1 space-y-6">
+                        
+                        <!-- قسم المقاييس الأساسية -->
+                        <div class="bg-white p-5 rounded-xl shadow-xl border border-primary/10">
+                            <h4 class="text-xl font-bold text-gray-800 border-r-4 border-secondary pr-3 mb-4">المقاييس الأساسية</h4>
+                            <div id="modal-key-metrics" class="space-y-3 text-gray-700">
+                                <!-- سيتم تعبئة المقاييس هنا -->
+                            </div>
+                        </div>
+
+                        <!-- المعلومات الأساسية -->
+                        <div class="bg-white p-5 rounded-xl shadow-lg border">
+                            <h4 class="text-xl font-bold text-gray-800 border-r-4 border-accent pr-3 mb-3">الموقع والمميزات</h4>
+                            <div id="modal-basic-info" class="space-y-4 text-gray-700 text-base">
+                                <!-- سيتم تعبئة المحتوى هنا -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- العمود 2 و 3: الشرح التفصيلي والخريطة والسكن (Main Content) -->
+                    <div class="lg:col-span-2 space-y-8">
+                        <!-- الشرح التفصيلي -->
+                        <div class="p-5 bg-white rounded-xl shadow-md border border-gray-100">
+                             <h4 class="text-xl font-bold text-gray-800 border-r-4 border-primary pr-3 mb-4">نبذة عن الجامعة</h4>
+                             <p id="modal-details" class="text-gray-700 leading-relaxed text-base"></p>
+                        </div>
+                        
+                        <!-- الخريطة -->
+                        <div class="p-5 bg-white rounded-xl shadow-md border border-gray-100">
+                            <h4 class="text-xl font-bold text-gray-800 border-r-4 border-secondary pr-3 mb-4">الموقع على الخريطة</h4>
+                            <div id="university-map" class="rounded-xl shadow-inner border border-gray-300"></div>
+                        </div>
+
+                        <!-- تفاصيل السكن الجامعي -->
+                        <div class="p-5 bg-white rounded-xl shadow-md border border-gray-100">
+                             <h4 class="text-xl font-bold text-gray-800 border-r-4 border-accent pr-3 mb-4">تفاصيل السكن الجامعي</h4>
+                             <div id="modal-housing-details" class="text-gray-700">
+                                <!-- سيتم تعبئة المحتوى هنا -->
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================== */
+        /* == أكواد JavaScript (JS Logic) == */
+        /* =========================================== */
+        
+        // Global variables and Data setup
+        let universityMap = null;
+
+        // **هيكل بيانات الجامعات (تم إضافة حقول جديدة)**
+        const initialUniversitiesData = [
+            // 1. جامعة القاهرة - الجيزة
+            { id: 1, name: "جامعة القاهرة", type: "حكومية", location: "الجيزة، مصر", features: ["تصنيف عالمي", "تاريخ عريق", "طب وهندسة"], housing: true, establishmentYear: 1908, avgTuition: 8000, isAccredited: true, fullDetails: "تُعد جامعة القاهرة أقدم وأعرق الجامعات المصرية، وتتميز بتقديمها لمجموعة واسعة من التخصصات. لها تصنيف متقدم وتُعرف بقوة البحث العلمي وموقعها المركزي الاستراتيجي.", housingDetails: "تتوفر سكن جامعي للطلاب والطالبات في حرم الجامعة وخارجه، مع مرافق رياضية وخدمات إعاشة متكاملة. يفضل التقديم المبكر لكثرة الطلب.", lat: 30.0270, lng: 31.2091 },
+            // 2. الجامعة الأمريكية - القاهرة الجديدة
+            { id: 2, name: "الجامعة الأمريكية بالقاهرة (AUC)", type: "خاصة", location: "القاهرة الجديدة، مصر", features: ["نظام تعليم أمريكي", "بنية تحتية حديثة", "إدارة الأعمال"], housing: true, establishmentYear: 1919, avgTuition: 300000, isAccredited: true, fullDetails: "تعتمد الجامعة الأمريكية على النظام التعليمي الأمريكي، وتشتهر ببرامجها في إدارة الأعمال والعلوم السياسية والإعلام. تعطي شهادات معتمدة دولياً وتجذب طلابًا من مختلف الجنسيات.", housingDetails: "مساكن فاخرة داخل الحرم الجامعي، تشمل غرف مفردة ومزدوجة ومناطق ترفيهية مشتركة، وتتميز بإطلالات مميزة.", lat: 29.9871, lng: 31.4394 },
+            // 3. جامعة الإسكندرية
+            { id: 3, name: "جامعة الإسكندرية", type: "حكومية", location: "الإسكندرية، مصر", features: ["تخصصات علمية فريدة", "موقع ساحلي", "تاريخ بحري"], housing: true, establishmentYear: 1942, avgTuition: 7500, isAccredited: true, fullDetails: "من أكبر وأفضل الجامعات في منطقة الدلتا، تركز على العلوم المتقدمة. تقدم منحًا داخلية وخارجية للطلاب المتميزين وتتميز بموقعها الجذاب قرب شاطئ البحر.", housingDetails: "يتوفر سكن داخلي متكامل للطلاب، مع نادي رياضي ومكتبة مخصصة للمقيمين. السكن يتطلب شروط قبول صارمة.", lat: 31.2001, lng: 29.9187 },
+            // 4. جامعة العلمين الدولية
+            { id: 4, name: "جامعة العلمين الدولية", type: "أهلية", location: "العلمين الجديدة، مصر", features: ["جامعة ذكية", "برامج دولية مشتركة", "موقع ساحلي"], housing: true, establishmentYear: 2020, avgTuition: 120000, isAccredited: false, fullDetails: "جامعة أهلية جديدة تتبع أحدث المعايير العالمية في التصميم والتعليم. تقدم برامج مشتركة مع جامعات أوروبية وتتمتع بأحدث التقنيات في المدن الذكية.", housingDetails: "سكن طلابي حديث بإطلالات على البحر المتوسط، يوفر بيئة دراسية هادئة ومريحة ويشمل خدمات النقل.", lat: 30.8661, lng: 28.9329 },
+            // 5. جامعة مصر للمعلوماتية (EUI)
+            { id: 5, name: "جامعة مصر للمعلوماتية (EUI)", type: "أهلية", location: "مدينة المعرفة، مصر", features: ["متخصصة في تكنولوجيا المعلومات", "شراكات مع شركات التكنولوجيا"], housing: false, establishmentYear: 2021, avgTuition: 95000, isAccredited: false, fullDetails: "جامعة متخصصة تركز بشكل كامل على مجالات الاتصالات وتكنولوجيا المعلومات. برامجها مصممة بالتعاون مع الشركات الكبرى وتهدف لتخريج قادة التحول الرقمي.", housingDetails: "لا يوجد سكن داخلي متوفر حاليًا. يمكن للجامعة توجيه الطلاب إلى خيارات السكن الخارجي المتاحة في المنطقة المحيطة.", lat: 30.0131, lng: 31.4646 },
+            // 6. جامعة النيل
+            { id: 6, name: "جامعة النيل", type: "خاصة", location: "الشيخ زايد، مصر", features: ["ريادة الأعمال", "برامج هندسية متطورة"], housing: false, establishmentYear: 2006, avgTuition: 150000, isAccredited: true, fullDetails: "جامعة خاصة رائدة في مجالات التكنولوجيا وريادة الأعمال. تتميز ببرامجها الهندسية المعتمدة دولياً وباحتكاكها القوي بالصناعة، وتوفر بيئة تعليمية محفزة للابتكار.", housingDetails: "لا يوجد سكن داخلي. المنطقة المحيطة بها العديد من المجمعات السكنية الخاصة التي توفر خيارات للإيجار الطلابي.", lat: 30.0094, lng: 30.9859 },
+            // 7. جامعة عين شمس
+            { id: 7, name: "جامعة عين شمس", type: "حكومية", location: "القاهرة، مصر", features: ["كليات طب وهندسة مرموقة", "موقع مركزي", "رسوم منخفضة"], housing: true, establishmentYear: 1950, avgTuition: 6000, isAccredited: true, fullDetails: "تعتبر جامعة عين شمس ثاني أقدم جامعة حكومية، وتشتهر بخريجيها البارزين في المجالات الطبية والهندسية. الحرم الجامعي كبير ومقسم على عدة أماكن في قلب القاهرة.", housingDetails: "توفر سكنًا جامعيًا بعدد محدود من الغرف، يتم التقديم له في بداية العام الأكاديمي ويعتمد على الكثافة وتاريخ التقديم. الخدمات الأساسية متوفرة.", lat: 30.0813, lng: 31.2829 },
+            // 8. الجامعة البريطانية في مصر (BUE)
+            { id: 8, name: "الجامعة البريطانية في مصر (BUE)", type: "خاصة", location: "مدينة الشروق، مصر", features: ["اعتماد بريطاني", "بيئة تعليمية حديثة", "شراكات دولية"], housing: true, establishmentYear: 2005, avgTuition: 180000, isAccredited: true, fullDetails: "جامعة خاصة تعمل بالتعاون مع جامعات بريطانية، مما يتيح للطلاب الحصول على شهادات معتمدة بريطانياً ومصرياً. تركز على جودة التعليم والبحث العلمي التطبيقي.", housingDetails: "توفر وحدات سكنية حديثة ومجهزة بالكامل للطلاب. يتميز السكن بقربه من الكليات وبمستوى عالٍ من الأمان والخدمات الترفيهية.", lat: 30.1264, lng: 31.6429 },
+            // 9. أكاديمية الشروق (The Modern Academy)
+            { id: 9, name: "أكاديمية الشروق", type: "خاصة", location: "مدينة الشروق، القاهرة", features: ["هندسة متقدمة", "علوم إدارية", "إعلام حديث"], housing: true, establishmentYear: 1995, avgTuition: 55000, isAccredited: true, fullDetails: "تُعرف الأكاديمية الحديثة للهندسة والتكنولوجيا بالشروق ببرامجها المتميزة في الهندسة وعلوم الكمبيوتر والإعلام. تعتبر من المعاهد الخاصة الكبرى المعتمدة ذات تاريخ طويل.", housingDetails: "يتوفر سكن جامعي للطلاب والطالبات مع نظام أمني على مدار الساعة وخدمات كاملة، وتعتبر منشآته حديثة ومريحة.", lat: 30.1400, lng: 31.6600 }
+        ];
+
+        // Function to generate mock data to reach 129
+        const generateMockUniversities = (count) => {
+            const mockData = [];
+            const types = ["حكومية", "خاصة", "أهلية"];
+            const locations = [
+                { name: "المنصورة", lat: 31.0409, lng: 31.3787 },
+                { name: "أسيوط", lat: 27.1812, lng: 31.1852 },
+                { name: "قنا", lat: 26.1557, lng: 32.7238 },
+                { name: "الزقازيق", lat: 30.5898, lng: 31.5039 },
+                { name: "حلوان", lat: 29.8653, lng: 31.3259 }
+            ];
+
+            for (let i = 10; i <= count; i++) { 
+                const type = types[i % 3];
+                const loc = locations[(i - 10) % locations.length]; 
+                
+                const lat = loc.lat + (Math.random() - 0.5) * 0.1;
+                const lng = loc.lng + (Math.random() - 0.5) * 0.1;
+                
+                const hasHousing = i % 2 === 0;
+                const isAccredited = i % 4 !== 0; 
+                const tuitionBase = type === 'حكومية' ? 5000 : (type === 'أهلية' ? 80000 : 130000);
+                const avgTuition = tuitionBase + Math.floor(Math.random() * 20000);
+                const establishmentYear = 1980 + (i % 40); 
+                
+                const mockHousingDetails = hasHousing 
+                    ? `تتوفر خيارات سكن متوسطة التكلفة ومريحة للطلاب المقيمين في مدينة ${loc.name}.`
+                    : "لا يوجد سكن"; 
+
+                mockData.push({
+                    id: i,
+                    name: `جامعة النيل الجديدة - ${loc.name} (${i})`,
+                    type: type,
+                    location: `${loc.name}، مصر`,
+                    features: [`تخصص ${type === 'حكومية' ? 'تاريخي' : 'حديث'}`, `بحث علمي متقدم`, `موقع متميز`],
+                    housing: hasHousing,
+                    establishmentYear: establishmentYear, 
+                    avgTuition: avgTuition, 
+                    isAccredited: isAccredited, 
+                    fullDetails: `هذه جامعة تجريبية رقم ${i} تابعة لفئة ${type} وتقع في ${loc.name}. تهدف إلى تعزيز التنمية المحلية وتقديم تعليم عالي الجودة.`,
+                    housingDetails: mockHousingDetails, 
+                    lat: lat,
+                    lng: lng
+                });
+            }
+            return mockData;
+        };
+        
+        // Merge data
+        const totalUniversitiesCount = 129; 
+        const mockUniversities = generateMockUniversities(totalUniversitiesCount);
+        const universities = [...initialUniversitiesData, ...mockUniversities];
+
+        let currentFilterType = 'All';
+        
+        // دالة لعرض الأيقونات حسب الحالة
+        const getHousingIcon = (hasHousing) => hasHousing ? 
+            `<span class="text-secondary ml-1">🏠</span> سكن جامعي متوفر` : 
+            `<span class="text-red-500 ml-1">🛑</span> لا يوجد سكن داخلي`;
+
+        const getAccreditationIcon = (isAccredited) => isAccredited ? 
+            `<span class="text-accent ml-1">🏆</span> معتمدة` : 
+            `<span class="text-gray-400 ml-1">⏳</span> في طور الاعتماد`;
+            
+        // دالة لإنشاء بطاقة الجامعة (Card)
+        const createUniversityCard = (university) => {
+            const card = document.createElement('div');
+            // Add custom class for hover accent color
+            card.className = `university-card bg-white rounded-xl shadow-lg hover:shadow-xl p-5 border border-gray-100 card-type-${university.type.split('/')[0]}`; 
+            card.setAttribute('onclick', `showDetails(${university.id})`);
+            
+            // Determine type color for badge
+            let typeColor = 'bg-primary/10 text-primary';
+            if (university.type.includes('خاصة')) {
+                typeColor = 'bg-accent/10 text-accent';
+            } else if (university.type.includes('أهلية')) {
+                typeColor = 'bg-secondary/10 text-secondary';
+            }
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-3 pb-3 border-b border-gray-100">
+                    <h3 class="text-xl font-bold text-gray-900">${university.name}</h3>
+                    <span class="px-3 py-1 text-xs font-bold rounded-full ${typeColor}">
+                        ${university.type}
+                    </span>
+                </div>
+                
+                <p class="text-sm text-gray-500 mb-4 flex items-center">
+                    <span class="ml-2 text-xl text-red-400">📍</span> ${university.location}
+                </p>
+
+                <!-- Features and details -->
+                <div class="space-y-2 text-sm text-gray-700">
+                    <p class="flex items-center text-primary font-medium">
+                        <span class="ml-2 text-xl text-primary">💡</span>
+                        ${university.features[0] || 'لا توجد ميزات مذكورة'}
+                    </p>
+                    <p class="flex items-center text-gray-600">
+                        ${getAccreditationIcon(university.isAccredited)}
+                    </p>
+                    <p class="flex items-center text-gray-600">
+                        <span class="text-xl text-indigo-400 ml-1">🗓️</span> تأسست: ${university.establishmentYear}
+                    </p>
+                    <p class="flex items-center text-gray-600">
+                        ${getHousingIcon(university.housing)}
+                    </p>
+                </div>
+                
+                <div class="mt-5 text-center">
+                    <button class="w-full bg-secondary text-white py-3 px-4 rounded-xl text-base font-bold hover:bg-secondary/90 transition shadow-md shadow-secondary/30 hover:shadow-lg">
+                        عرض التفاصيل
+                    </button>
+                </div>
+            `;
+            return card;
+        };
+
+        // دالة لتصفية وعرض الجامعات
+        const renderUniversities = (filteredList) => {
+            const grid = document.getElementById('universities-grid');
+            const resultsCount = document.getElementById('results-count');
+            const noResults = document.getElementById('no-results');
+            const loadingPlaceholder = document.getElementById('loading-placeholder');
+            
+            if (!grid || !resultsCount || !noResults) {
+                console.error("Critical DOM elements for rendering are missing.");
+                return;
+            }
+
+            grid.innerHTML = ''; 
+            
+            if (loadingPlaceholder) {
+                loadingPlaceholder.classList.add('hidden'); 
+            }
+            
+            if (filteredList.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+            }
+
+            filteredList.forEach(uni => {
+                grid.appendChild(createUniversityCard(uni));
+            });
+
+            resultsCount.textContent = filteredList.length;
+        };
+        
+        // دالة الفلترة الرئيسية
+        const filterUniversities = () => {
+            const searchInput = document.getElementById('search-input');
+            const searchText = searchInput ? searchInput.value.toLowerCase().trim() : '';
+            
+            const filtered = universities.filter(uni => {
+                const typeToMatch = currentFilterType.split('/')[0]; 
+                const uniTypeBase = uni.type.split('/')[0];
+                const typeMatch = currentFilterType === 'All' || uniTypeBase === typeToMatch;
+                
+                const searchMatch = !searchText || 
+                                    uni.name.toLowerCase().includes(searchText) || 
+                                    uni.location.toLowerCase().includes(searchText) ||
+                                    uni.fullDetails.toLowerCase().includes(searchText) ||
+                                    uni.features.some(feature => feature.toLowerCase().includes(searchText)); 
+                                    
+
+                return typeMatch && searchMatch;
+            });
+
+            renderUniversities(filtered);
+        };
+        
+        // إعداد مستمعي أحداث أزرار الفلترة
+        document.getElementById('filter-buttons').addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                currentFilterType = e.target.getAttribute('data-type'); 
+                
+                document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active-filter'));
+                e.target.classList.add('active-filter');
+                
+                filterUniversities();
+            }
+        });
+        
+        // دالة لتهيئة وعرض الخريطة
+        const initMap = (lat, lng, name) => {
+            if (universityMap) {
+                universityMap.remove();
+                universityMap = null;
+            }
+            
+            const mapElement = document.getElementById('university-map');
+            if (!mapElement) return;
+
+            // Ensure map container is visible before initializing
+            mapElement.style.height = '300px'; 
+            
+            universityMap = L.map('university-map', {
+                attributionControl: false // Hide default attribution
+            }).setView([lat, lng], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '<span class="text-xs text-gray-500">OpenStreetMap &copy; contributors</span>'
+            }).addTo(universityMap);
+
+            L.marker([lat, lng]).addTo(universityMap)
+                .bindPopup(`<b>${name}</b>`, { closeButton: false })
+                .openPopup();
+                
+            universityMap.invalidateSize();
+        };
+
+        // دالة لعرض بند مقياس جديد بتصميم عصري
+        const metricItem = (icon, label, value) => {
+            // Safely convert value to string to prevent TypeError
+            const stringValue = String(value); 
+
+            // Determine color class based on content for visual hierarchy
+            let valueClass = 'text-gray-800';
+            if (stringValue.includes('معتمدة')) {
+                valueClass = 'text-secondary font-bold'; 
+            } else if (stringValue.includes('ج.م')) {
+                valueClass = 'text-primary font-bold'; 
+            } else if (stringValue.includes('في طور الاعتماد')) {
+                valueClass = 'text-accent font-bold'; 
+            }
+
+
+            return `
+                <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100 transition duration-150 hover:bg-gray-100">
+                    <span class="flex items-center text-gray-600 text-sm font-medium">
+                        <span class="text-xl text-primary ml-2">${icon}</span> ${label}
+                    </span>
+                    <span class="font-extrabold ${valueClass} text-base">
+                        ${stringValue}
+                    </span>
+                </div>
+            `;
+        };
+
+        // دالة لعرض النافذة المنبثقة بالتفاصيل (Modal)
+        const showDetails = (id) => {
+            const university = universities.find(u => u.id === id);
+            if (!university) return;
+
+            const modal = document.getElementById('details-modal');
+            const modalContentWrapper = document.getElementById('modal-content-wrapper');
+            
+            document.getElementById('modal-name').textContent = university.name;
+            document.getElementById('modal-type').textContent = `${university.type} | ${university.location}`;
+            document.getElementById('modal-details').textContent = university.fullDetails;
+            
+            // تعبئة المعلومات الأساسية
+            const basicInfo = document.getElementById('modal-basic-info');
+            basicInfo.innerHTML = `
+                <div class="flex items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="ml-2 text-2xl text-red-500">📍</span>
+                    <p class="font-semibold">المدينة:</p>
+                    <span class="mr-auto font-medium">${university.location.split('،')[0]}</span>
+                </div>
+                <div class="flex items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="ml-2 text-2xl text-primary">⭐</span>
+                    <p class="font-semibold">ميزات بارزة:</p>
+                    <span class="mr-auto font-medium">${university.features[0] || 'غير محدد'}</span>
+                </div>
+                <div class="flex items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="ml-2 text-2xl">${university.housing ? '✅' : '❌'}</span>
+                    <p class="font-semibold">السكن الجامعي:</p>
+                    <span class="mr-auto font-medium">${university.housing ? 'متوفر' : 'غير متوفر'}</span>
+                </div>
+            `;
+
+            // تعبئة المقاييس الأساسية 
+            const keyMetrics = document.getElementById('modal-key-metrics');
+            const accreditationStatus = university.isAccredited ? 'معتمدة دولياً ومحلياً' : 'في طور الاعتماد';
+            
+            keyMetrics.innerHTML = `
+                ${metricItem('📅', 'سنة التأسيس', university.establishmentYear)}
+                ${metricItem('💵', 'متوسط الرسوم السنوية', university.avgTuition.toLocaleString('ar-EG') + ' ج.م')}
+                ${metricItem('📜', 'حالة الاعتماد', accreditationStatus)}
+            `;
+
+
+            // تفاصيل السكن
+            const housingDetailsDiv = document.getElementById('modal-housing-details');
+            housingDetailsDiv.innerHTML = ''; // Clear previous content
+            
+            if (university.housing) {
+                housingDetailsDiv.innerHTML = `
+                    <div class="bg-secondary/10 p-4 rounded-xl border border-secondary/30">
+                        <h5 class="text-xl font-bold text-secondary mb-2 flex items-center">
+                            <span class="ml-2 text-2xl">🏠</span> يتوفر سكن داخلي
+                        </h5>
+                        <p class="text-sm leading-relaxed text-gray-700">${university.housingDetails}</p>
+                    </div>
+                `;
+            } else {
+                const phoneNumber = "+20 10 01789445";
+                housingDetailsDiv.innerHTML = `
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-300">
+                        <h5 class="text-xl font-bold text-red-600 mb-2 flex items-center">
+                            <span class="ml-2 text-2xl">⚠️</span> لا يوجد سكن داخلي
+                        </h5>
+                        <p class="text-sm leading-relaxed text-gray-700">لا يوجد سكن داخلي مقدم من الجامعة. يمكن الاستفسار عن خيارات السكن الخارجي المتاحة في المنطقة المحيطة عبر الاتصال:</p>
+                        <p class="mt-3 text-2xl font-extrabold text-primary break-words text-center bg-white p-3 rounded-lg shadow-inner border">
+                            <a href="tel:${phoneNumber.replace(/\s/g, '')}" class="hover:text-secondary transition">${phoneNumber}</a>
+                        </p>
+                    </div>
+                `;
+            }
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+
+            // Apply modern transition styles
+            modalContentWrapper.classList.add('modal-transition-enter-active');
+            modalContentWrapper.classList.remove('modal-transition-enter');
+
+
+            // Initialize and display the map with a slight delay
+            setTimeout(() => {
+                initMap(university.lat, university.lng, university.name);
+            }, 300); 
+        };
+
+        // دالة لإغلاق النافذة المنبثقة
+        const closeModal = () => {
+            const modal = document.getElementById('details-modal');
+            const modalContentWrapper = document.getElementById('modal-content-wrapper');
+
+            // Apply modern transition styles (leaving)
+            modalContentWrapper.classList.remove('modal-transition-enter-active');
+            modalContentWrapper.classList.add('modal-transition-enter');
+
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+                
+                if (universityMap) {
+                    universityMap.remove();
+                    universityMap = null;
+                }
+            }, 300); 
+        };
+
+        // Toggle Sidebar for mobile view
+        const toggleSidebar = () => {
+            const nav = document.getElementById('sidebar-nav');
+            nav.classList.toggle('hidden');
+        };
+
+        // تشغيل التطبيق عند التحميل
+        window.onload = () => {
+            // Since we moved the filter button CSS to <style> block, we can remove styleFilterButtons() call.
+            // We just ensure the filter buttons are correctly styled via the CSS block above.
+            document.getElementById('total-count').textContent = universities.length;
+            
+            // Initial render
+            filterUniversities(); 
+            
+            // Event listener for closing modal by clicking outside
+            document.getElementById('details-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'details-modal') {
+                    closeModal();
+                }
+            });
+            
+            // Event listener for mobile menu toggle
+            document.getElementById('menu-toggle').addEventListener('click', toggleSidebar);
+        };
+    </script>
+</body>
+</html>
